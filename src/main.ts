@@ -67,7 +67,7 @@ try {
 const weatherLayer = new Weather3DLayer();
 
 let radarData: RadarData | null = null;
-const radarLayerIds: string[] = [];
+let radarLayerIds: string[] = [];
 let activeRadarIndex = 0;
 let radarVisible = toggleRadar.checked;
 let playTimer: number | null = null;
@@ -82,6 +82,8 @@ let markerEntries: MarkerEntry[] = [];
 let previewTimer: number | null = null;
 let statusHideTimer: number | null = null;
 let lastCityFetch = 0;
+let lastRadarFetch = 0;
+let radarRefreshing = false;
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -108,51 +110,16 @@ function hideStatus(delay = 0): void {
 
 async function setupRadar(): Promise<void> {
   try {
-    radarData = await fetchRadarFrames();
-    if (!radarData.frames.length) {
+    const next = await fetchRadarFrames();
+    if (!next.frames.length) {
       frameLabelEl.textContent = '暫無資料';
       frameModeEl.textContent = '雷達回波';
       timeSlider.disabled = true;
       return;
     }
-
-    const firstSymbol = map.getStyle()?.layers?.find((layer: { type: string; id: string }) => layer.type === 'symbol')?.id;
-    const beforeId = firstSymbol ?? (map.getLayer('weather-3d') ? 'weather-3d' : undefined);
-
-    radarData.frames.forEach((frame, index) => {
-      const sourceId = `radar-source-${index}`;
-      const layerId = `radar-layer-${index}`;
-      map.addSource(sourceId, {
-        type: 'raster',
-        tiles: [radarTileUrl(radarData!.host, frame)],
-        tileSize: 256,
-        minzoom: 0,
-        // RainViewer radar tiles stop at z=7; asking for z=8 returns a
-        // "Zoom Level Not Supported" placeholder tile. Overzoom z=7 instead.
-        maxzoom: 7,
-        attribution: 'Radar © RainViewer',
-      });
-      map.addLayer(
-        {
-          id: layerId,
-          type: 'raster',
-          source: sourceId,
-          layout: { visibility: 'none' },
-          paint: {
-            'raster-opacity': 0.68,
-            'raster-fade-duration': 0,
-          },
-        },
-        beforeId,
-      );
-      radarLayerIds.push(layerId);
-    });
-
-    activeRadarIndex = radarData.frames.length - 1;
-    timeSlider.max = String(radarData.frames.length - 1);
-    timeSlider.disabled = radarData.frames.length < 2;
-    applyRadarFrame(activeRadarIndex);
-    buildTimelineTicks();
+    radarData = next;
+    buildRadarLayers();
+    lastRadarFetch = Date.now();
   } catch (error) {
     if ((error as Error).name !== 'AbortError') {
       console.warn('[SkyWatch] radar unavailable', error);
@@ -160,6 +127,82 @@ async function setupRadar(): Promise<void> {
       frameModeEl.textContent = '雷達回波';
       timeSlider.disabled = true;
     }
+  }
+}
+
+function buildRadarLayers(): void {
+  if (!radarData || !radarData.frames.length) return;
+
+  const firstSymbol = map
+    .getStyle()
+    ?.layers?.find((layer: { type: string; id: string }) => layer.type === 'symbol')?.id;
+  const beforeId = firstSymbol ?? (map.getLayer('weather-3d') ? 'weather-3d' : undefined);
+
+  radarData.frames.forEach((frame, index) => {
+    const sourceId = `radar-source-${index}`;
+    const layerId = `radar-layer-${index}`;
+    map.addSource(sourceId, {
+      type: 'raster',
+      tiles: [radarTileUrl(radarData!.host, frame)],
+      tileSize: 256,
+      minzoom: 0,
+      // RainViewer radar tiles stop at z=7; asking for z=8 returns a
+      // "Zoom Level Not Supported" placeholder tile. Overzoom z=7 instead.
+      maxzoom: 7,
+      attribution: 'Radar © RainViewer',
+    });
+    map.addLayer(
+      {
+        id: layerId,
+        type: 'raster',
+        source: sourceId,
+        layout: { visibility: 'none' },
+        paint: {
+          'raster-opacity': 0.68,
+          'raster-fade-duration': 0,
+        },
+      },
+      beforeId,
+    );
+    radarLayerIds.push(layerId);
+  });
+
+  activeRadarIndex = radarData.frames.length - 1;
+  timeSlider.max = String(radarData.frames.length - 1);
+  timeSlider.disabled = radarData.frames.length < 2;
+  applyRadarFrame(activeRadarIndex);
+  buildTimelineTicks();
+}
+
+function clearRadar(): void {
+  stopPlay();
+  for (const layerId of radarLayerIds) {
+    if (map.getLayer(layerId)) map.removeLayer(layerId);
+  }
+  radarLayerIds.forEach((_layerId, index) => {
+    const sourceId = `radar-source-${index}`;
+    if (map.getSource(sourceId)) map.removeSource(sourceId);
+  });
+  radarLayerIds = [];
+  radarData = null;
+}
+
+async function refreshRadar(): Promise<void> {
+  if (radarRefreshing) return;
+  radarRefreshing = true;
+  try {
+    const next = await fetchRadarFrames();
+    if (!next.frames.length) return;
+    clearRadar();
+    radarData = next;
+    buildRadarLayers();
+    lastRadarFetch = Date.now();
+  } catch (error) {
+    if ((error as Error).name !== 'AbortError') {
+      console.warn('[SkyWatch] radar refresh failed', error);
+    }
+  } finally {
+    radarRefreshing = false;
   }
 }
 
@@ -767,6 +810,7 @@ function startAutoRefresh(): void {
     if (document.hidden) return;
     void refreshCenterWeather();
     if (Date.now() - lastCityFetch > 5 * 60 * 1000) void loadCityWeather();
+    if (Date.now() - lastRadarFetch > 5 * 60 * 1000) void refreshRadar();
   }, 10 * 60 * 1000);
 }
 
@@ -785,4 +829,5 @@ document.addEventListener('visibilitychange', () => {
   if (!map.isStyleLoaded()) return;
   void refreshCenterWeather();
   if (Date.now() - lastCityFetch > 5 * 60 * 1000) void loadCityWeather();
+  if (Date.now() - lastRadarFetch > 5 * 60 * 1000) void refreshRadar();
 });
