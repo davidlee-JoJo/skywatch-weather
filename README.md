@@ -2,6 +2,8 @@
 
 一個可以直接分享給朋友的天氣觀測網頁：可拖動的互動地圖、RainViewer 雷達回波時間軸、Open-Meteo 即時天氣，以及用 WebGL 繪製的 3D 降雨／雲層效果。
 
+**Live Demo：** <https://davidlee-jojo.github.io/skywatch-weather/>
+
 ![SkyWatch 介面](public/screenshot.jpeg)
 
 ![SkyWatch](https://img.shields.io/badge/MapLibre-WebGL2-5eead4) ![Vite](https://img.shields.io/badge/Vite-8-646cff) ![License](https://img.shields.io/badge/license-MIT-94a3b8)
