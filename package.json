@@ -1,0 +1,20 @@
+{
+  "name": "skywatch-weather",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "即時天氣觀測地圖 with draggable map, radar timeline and 3D weather effects",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.20.0"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}

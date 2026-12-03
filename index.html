@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#060b14" />
+    <meta
+      name="description"
+      content="SkyWatch 即時天氣觀測地圖：可拖動的互動地圖、雷達回波時間軸、3D 降雨與雲層效果。"
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
+    <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
+    <link rel="preconnect" href="https://api.rainviewer.com" crossorigin />
+    <link rel="preconnect" href="https://tilecache.rainviewer.com" crossorigin />
+    <title>SkyWatch · 即時天氣觀測</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="map" aria-label="可拖動的天氣觀測地圖"></div>
+      <div class="map-vignette" aria-hidden="true"></div>
+
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="17" stroke="currentColor" stroke-width="2" opacity=".35" />
+            <path d="M7 27c4-6 8-6 12 0s8 6 12 0 8-6 10 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M11 34c3.5-4.5 7-4.5 10.5 0s7 4.5 10.5 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55" />
+            <circle cx="31" cy="15" r="4" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1>SKY<span>WATCH</span></h1>
+          <p>即時天氣觀測 · 3D</p>
+        </div>
+        <div class="live-pill" id="live-pill"><i></i><span>LIVE</span></div>
+      </header>
+
+      <aside class="panel" id="panel" aria-label="天氣資訊面板">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+            <path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <label class="sr-only" for="search-input">搜尋城市或地點</label>
+          <input id="search-input" type="search" placeholder="搜尋城市或地點…" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <section class="current-card">
+          <div class="current-top">
+            <div class="current-copy">
+              <p class="eyebrow" id="location-label">定位中…</p>
+              <div class="temp-row">
+                <span class="temp" id="temp">--</span><span class="deg">°</span>
+              </div>
+              <p class="condition" id="condition">正在取得天氣…</p>
+            </div>
+            <div class="weather-icon" id="weather-icon" aria-hidden="true"></div>
+          </div>
+          <div class="updated-row">
+            <span class="updated-dot"></span>
+            <span id="updated">更新時間 --:--</span>
+            <span class="source-tag">Open-Meteo</span>
+          </div>
+        </section>
+
+        <section class="metrics" aria-label="天氣指標">
+          <div class="metric">
+            <span class="metric-label">體感</span>
+            <strong id="feels">--°</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">濕度</span>
+            <strong id="humidity">--%</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">風</span>
+            <strong id="wind">-- km/h</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">降雨</span>
+            <strong id="precip">-- mm</strong>
+          </div>
+        </section>
+
+        <section class="layers" aria-label="圖層控制">
+          <div class="section-head">
+            <h2>圖層</h2>
+            <span class="hint">拖動地圖探索</span>
+          </div>
+          <label class="switch-row">
+            <span class="switch-copy"><i class="swatch radar"></i>雷達回波</span>
+            <input type="checkbox" id="toggle-radar" checked />
+            <span class="switch-ui" aria-hidden="true"></span>
+          </label>
+          <label class="switch-row">
+            <span class="switch-copy"><i class="swatch rain"></i>3D 天氣</span>
+            <input type="checkbox" id="toggle-3d" checked />
+            <span class="switch-ui" aria-hidden="true"></span>
+          </label>
+          <label class="switch-row">
+            <span class="switch-copy"><i class="swatch station"></i>3D 測站</span>
+            <input type="checkbox" id="toggle-stations" />
+            <span class="switch-ui" aria-hidden="true"></span>
+          </label>
+          <button class="preview-btn" id="preview-rain" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3.5c3.2 4.2 5.5 7.1 5.5 10a5.5 5.5 0 1 1-11 0c0-2.9 2.3-5.8 5.5-10Z" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+            <span id="preview-label">預覽降雨效果</span>
+          </button>
+        </section>
+      </aside>
+
+      <div class="search-results" id="search-results" hidden></div>
+
+      <div class="timeline" id="timeline" aria-label="雷達時間軸">
+        <button id="play-btn" class="play-btn" type="button" aria-label="播放雷達動畫">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" /></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        </button>
+        <div class="timeline-body">
+          <div class="timeline-meta">
+            <span class="frame-label" id="frame-label">--:--</span>
+            <span class="frame-mode" id="frame-mode">雷達回波</span>
+          </div>
+          <input id="time-slider" class="time-slider" type="range" min="0" max="0" value="0" step="1" aria-label="選擇雷達時間" />
+          <div class="timeline-ticks" id="timeline-ticks" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="legend" id="legend" aria-label="雷達圖例">
+        <div class="legend-head"><span>雷達強度</span><span>dBZ</span></div>
+        <div class="legend-bar"></div>
+        <div class="legend-scale"><span>10</span><span>30</span><span>50</span><span>70</span></div>
+      </div>
+
+      <div class="status" id="status" role="status">正在載入地圖與天氣資料…</div>
+
+      <footer class="credits">
+        <span>Weather © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
+        <span>Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a></span>
+        <span>Map © <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
+      </footer>
+    </div>
+
+    <noscript>這個頁面需要 JavaScript 才能顯示互動地圖。</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
