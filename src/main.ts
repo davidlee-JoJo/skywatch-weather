@@ -99,6 +99,20 @@ function showStatus(message: string, isError = false): void {
   statusEl.classList.remove('is-hidden');
 }
 
+/**
+ * On phones, keep MapLibre's attribution as the compact "i" button so it
+ * doesn't cover the radar legend. Tapping the button still expands the full
+ * attribution text.
+ */
+function closeCompactAttribution(): void {
+  if (!window.matchMedia('(max-width: 900px)').matches) return;
+  const details = document.querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib');
+  if (details) {
+    details.open = false;
+    details.classList.remove('maplibregl-compact-show');
+  }
+}
+
 function hideStatus(delay = 0): void {
   if (statusHideTimer) window.clearTimeout(statusHideTimer);
   statusHideTimer = window.setTimeout(() => {
@@ -707,6 +721,7 @@ map.on('load', async () => {
 
   showStatus('正在載入雷達與測站資料…');
   await Promise.allSettled([setupRadar(), loadCityWeather(), refreshCenterWeather()]);
+  closeCompactAttribution();
   hideStatus(500);
   startAutoRefresh();
 });
@@ -718,6 +733,8 @@ map.on('moveend', () => {
     void refreshCenterWeather();
   }, 380);
 });
+
+map.on('resize', closeCompactAttribution);
 
 map.on('dragstart', () => {
   overrideLabel = null;

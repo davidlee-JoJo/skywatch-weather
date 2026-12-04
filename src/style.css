@@ -592,7 +592,7 @@ a {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: min(620px, calc(100vw - 48px));
+  width: min(600px, calc(100vw - 520px));
   padding: 10px 14px 10px 10px;
   transform: translateX(-50%);
   border: 1px solid var(--line);
@@ -601,7 +601,7 @@ a {
   box-shadow: var(--shadow);
   backdrop-filter: blur(22px) saturate(130%);
   -webkit-backdrop-filter: blur(22px) saturate(130%);
-  animation: fade-up 0.7s 0.16s ease both;
+  animation: fade-in 0.7s 0.16s ease both;
 }
 
 .play-btn {
@@ -976,6 +976,15 @@ a {
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -1023,26 +1032,34 @@ a {
     left: 12px;
     right: 12px;
     width: auto;
-    max-height: 46dvh;
+    max-height: 50dvh;
     padding: 12px;
     border-radius: 16px;
   }
 
   .temp {
-    font-size: 48px;
+    font-size: 44px;
   }
 
   .weather-icon {
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
   }
 
   .current-card {
-    padding: 12px 2px 10px;
+    padding: 10px 2px 8px;
   }
 
   .metrics {
     display: none;
+  }
+
+  .switch-row {
+    min-height: 34px;
+  }
+
+  .preview-btn {
+    padding: 8px;
   }
 
   .panel-foot {
@@ -1050,28 +1067,54 @@ a {
   }
 
   .timeline {
-    bottom: 12px;
-    width: calc(100vw - 24px);
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    transform: none;
     padding: 8px 10px 8px 8px;
   }
 
-  .legend,
+  .legend {
+    display: block;
+    left: 12px;
+    right: auto;
+    bottom: calc(142px + env(safe-area-inset-bottom, 0px));
+    width: 172px;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+
+  .legend-head {
+    margin-bottom: 5px;
+    font-size: 8px;
+  }
+
+  .legend-bar {
+    height: 6px;
+  }
+
+  .legend-scale {
+    margin-top: 3px;
+    font-size: 7px;
+  }
+
   .credits {
     display: none;
   }
 
   .status {
-    bottom: 84px;
+    bottom: 150px;
   }
 
   .maplibregl-ctrl-top-right {
     top: auto;
-    bottom: 118px;
+    bottom: 130px;
     right: 10px;
   }
 
   .maplibregl-ctrl-bottom-right {
-    bottom: 82px;
+    bottom: 92px;
   }
 
   .maplibregl-ctrl-bottom-left {
